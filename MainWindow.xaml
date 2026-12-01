@@ -1,0 +1,178 @@
+<Window x:Class="PlexMatchGenerator.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        Title="PlexMatch Generator" Icon="Assets/plexmatch-generator.ico" Height="780" Width="1120" MinHeight="650" MinWidth="900"
+        WindowStartupLocation="CenterScreen" Background="{DynamicResource AppBackgroundBrush}">
+    <Grid Margin="22">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <DockPanel Grid.Row="0" Margin="0,0,0,16" LastChildFill="True">
+            <Menu DockPanel.Dock="Right" VerticalAlignment="Top">
+                <MenuItem Header="Options">
+                    <MenuItem Header="Appearance">
+                        <MenuItem x:Name="SystemThemeMenuItem" Header="Follow OS" Tag="System" IsCheckable="True" Click="ThemeMenu_Click"/>
+                        <MenuItem x:Name="LightThemeMenuItem" Header="Light" Tag="Light" IsCheckable="True" Click="ThemeMenu_Click"/>
+                        <MenuItem x:Name="DarkThemeMenuItem" Header="Dark" Tag="Dark" IsCheckable="True" Click="ThemeMenu_Click"/>
+                    </MenuItem>
+                </MenuItem>
+            </Menu>
+            <StackPanel>
+                <Image Source="Assets/plexmatch-generator-logo.png" Width="350" Height="104" Stretch="Uniform" HorizontalAlignment="Left"/>
+                <TextBlock Text="Connect to Plex, review your library matches, and create .plexmatch hint files." Foreground="{DynamicResource MutedTextBrush}" Margin="0,4,0,0"/>
+            </StackPanel>
+        </DockPanel>
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="370"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <Border Grid.Column="0" Background="{DynamicResource SurfaceBrush}" CornerRadius="10" Padding="18">
+                <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
+                    <TextBlock Text="PLEX CONNECTION" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource MutedTextBrush}" Margin="0,0,0,13"/>
+                    <TextBlock Text="Server URL"/><TextBox x:Name="ServerUrlBox" Margin="0,5,0,11" Padding="8" Text="http://127.0.0.1:32400"/>
+                    <Button x:Name="SignInButton" Content="Sign in with Plex" Click="SignIn_Click" Padding="10" Background="{DynamicResource AccentBrush}" Foreground="White" FontWeight="SemiBold" BorderThickness="0" Margin="0,0,0,8"/>
+                    <TextBlock x:Name="SignInHint" Text="Plex opens in your browser. The token is retrieved after you approve this app." TextWrapping="Wrap" Foreground="{DynamicResource MutedTextBrush}" FontSize="11" Margin="0,0,0,9"/>
+                    <Expander Header="Enter token manually" Margin="0,0,0,8"><StackPanel Margin="0,8,0,0"><TextBlock Text="X-Plex-Token"/><PasswordBox x:Name="TokenBox" Margin="0,5,0,5" Padding="8"/></StackPanel></Expander>
+                    <CheckBox x:Name="SaveTokenCheck" Content="Remember token securely on this PC" IsChecked="True" Margin="0,2,0,14"/>
+                    <Expander Header="Plex client identity" Margin="0,0,0,12">
+                        <StackPanel Margin="0,10,0,0">
+                            <TextBlock Text="Product"/><TextBox x:Name="ProductBox" Text="PlexMatch Generator" Margin="0,4,0,8" Padding="7"/>
+                            <TextBlock Text="Device name"/><TextBox x:Name="DeviceBox" Text="Windows PC" Margin="0,4,0,8" Padding="7"/>
+                            <TextBlock Text="Platform"/><TextBox x:Name="PlatformBox" Text="Windows" Margin="0,4,0,8" Padding="7"/>
+                            <TextBlock Text="Client identifier"/><TextBox x:Name="ClientIdBox" Margin="0,4,0,8" Padding="7"/>
+                        </StackPanel>
+                    </Expander>
+                    <Button x:Name="ConnectButton" Content="Connect and load libraries" Click="Connect_Click" Padding="10" Background="{DynamicResource AccentBrush}" Foreground="White" FontWeight="SemiBold" BorderThickness="0"/>
+                    <Separator Margin="0,18"/>
+                    <TextBlock Text="GENERATION OPTIONS" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource MutedTextBrush}" Margin="0,0,0,12"/>
+                    <TextBlock Text="Library"/><ComboBox x:Name="LibraryBox" Margin="0,5,0,12" Padding="7" SelectionChanged="Library_SelectionChanged" PreviewMouseLeftButtonDown="LibraryBox_PreviewMouseLeftButtonDown">
+                        <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Title}"/></DataTemplate></ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock Text="Folders in selected library" FontSize="11" Foreground="{DynamicResource MutedTextBrush}" Margin="0,0,0,4"/>
+                    <ListBox x:Name="LibraryFoldersList" MaxHeight="118" Margin="0,0,0,12" Background="{DynamicResource AppBackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" IsHitTestVisible="False"/>
+                    <Expander Header="Advanced path mapping (optional)" Margin="0,0,0,12">
+                        <StackPanel Margin="0,8,0,0">
+                            <TextBlock Text="Auto-detected Plex roots map directly when accessible. Edit local paths here if Plex runs elsewhere." Foreground="{DynamicResource MutedTextBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,5"/>
+                            <TextBox x:Name="RootPathBox" Padding="8" MinHeight="38" MaxHeight="74" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" TextChanged="RootPath_Changed" ToolTip="Use one Plex root : local root mapping per line, e.g. /media/tv : Z:\TV"/>
+                        </StackPanel>
+                    </Expander>
+                    <Expander Header="NFO filename rules" Margin="0,0,0,10"><StackPanel Margin="0,8,0,0">
+                        <TextBlock Text="Movies and music (semicolons separate names)" FontSize="11"/><TextBox x:Name="MovieNfoRulesBox" Text="{}{media}.nfo;movie.nfo;video.nfo;album.nfo;{folder}.nfo" Margin="0,4,0,8" Padding="6" LostFocus="SaveNfoRules_Click"/>
+                        <TextBlock Text="TV shows" FontSize="11"/><TextBox x:Name="ShowNfoRulesBox" Text="tvshow.nfo;show.nfo;{folder}.nfo" Margin="0,4,0,8" Padding="6" LostFocus="SaveNfoRules_Click"/>
+                    </StackPanel></Expander>
+                    <TextBlock Text="If .plexmatch already exists"/><ComboBox x:Name="OverwriteBehaviorBox" Margin="0,5,0,12" Padding="6" SelectedIndex="0" SelectionChanged="OverwriteBehavior_Changed"><ComboBoxItem Content="Skip"/><ComboBoxItem Content="Back up and replace"/><ComboBoxItem Content="Replace"/></ComboBox>
+                    <CheckBox x:Name="SkipExistingMatchesCheck" Content="Skip already-matched Plex items" ToolTip="Unselect items whose Plex provider IDs are present and do not conflict with the selected NFO." IsChecked="False" Margin="0,0,0,12" Checked="SkipExistingMatches_Changed" Unchecked="SkipExistingMatches_Changed"/>
+                    <CheckBox x:Name="SeasonProcessingCheck" Content="Create per-season files for TV shows" Margin="0,0,0,14"/>
+                    <Button Content="Validate a folder and export report" Click="ValidateFolder_Click" Padding="9" Margin="0,0,0,8"/>
+                    <Button x:Name="PreviewButton" Content="Load items for review" Click="Preview_Click" Padding="10" Background="{DynamicResource PrimaryActionBrush}" Foreground="{DynamicResource PrimaryActionTextBrush}" FontWeight="SemiBold" BorderThickness="0" IsEnabled="False"/>
+                </StackPanel></ScrollViewer>
+            </Border>
+            <Border Grid.Column="2" Background="{DynamicResource SurfaceBrush}" CornerRadius="10" Padding="16">
+                <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="125"/></Grid.RowDefinitions>
+                    <Grid Margin="0,0,0,9"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Items to process" FontWeight="SemiBold" FontSize="16" VerticalAlignment="Center"/>
+                        <DockPanel Grid.Column="1" Margin="14,0" LastChildFill="True">
+                            <Button Content="Search" DockPanel.Dock="Right" Click="SearchItems_Click" Padding="9,4" Margin="5,0,0,0"/>
+                            <Button Content="Clear" DockPanel.Dock="Right" Click="ClearSearch_Click" Padding="8,4" Margin="5,0,0,0"/>
+                            <TextBox x:Name="LibrarySearchBox" Padding="6" VerticalContentAlignment="Center" ToolTip="Search loaded Plex items by title, artist, album, year, ID, path, store URL, or NFO data" PreviewKeyDown="LibrarySearchBox_PreviewKeyDown"/>
+                        </DockPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center"><TextBlock x:Name="CountLabel" Foreground="{DynamicResource MutedTextBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/><ProgressBar x:Name="LoadProgress" Width="100" Height="10" VerticalAlignment="Center" Visibility="Collapsed"/><Button x:Name="CancelLoadButton" Content="Cancel loading" Click="CancelLoad_Click" Margin="8,0,0,0" Padding="7,2" IsEnabled="False" Visibility="Collapsed"/></StackPanel>
+                    </Grid>
+                    <Grid Grid.Row="1" Margin="0,0,0,9">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,8,0"><TextBlock Text="IMDb ID" FontSize="11" Foreground="{DynamicResource MutedTextBrush}"/><DockPanel><Button Content="Find" DockPanel.Dock="Right" Click="FindImdb_Click" Margin="5,0,0,0" Padding="7,3" ToolTip="Search IMDb"/><TextBox x:Name="ImdbIdBox" TextChanged="ProviderId_Changed" Padding="5"/></DockPanel></StackPanel>
+                        <StackPanel Grid.Column="1" Margin="0,0,8,0"><TextBlock Text="TMDB ID" FontSize="11" Foreground="{DynamicResource MutedTextBrush}"/><DockPanel><Button Content="Find" DockPanel.Dock="Right" Click="FindTmdb_Click" Margin="5,0,0,0" Padding="7,3" ToolTip="Search The Movie Database"/><TextBox x:Name="TmdbIdBox" TextChanged="ProviderId_Changed" Padding="5"/></DockPanel></StackPanel>
+                        <StackPanel Grid.Column="2"><TextBlock Text="TVDB ID" FontSize="11" Foreground="{DynamicResource MutedTextBrush}"/><DockPanel><Button Content="Find" DockPanel.Dock="Right" Click="FindTvdb_Click" Margin="5,0,0,0" Padding="7,3" ToolTip="Search TheTVDB"/><TextBox x:Name="TvdbIdBox" TextChanged="ProviderId_Changed" Padding="5"/></DockPanel></StackPanel>
+                        <Button Grid.Column="3" Content="Suggest IDs" Click="SuggestMetadata_Click" Margin="6,14,0,0" Padding="8,5" ToolTip="Review Plex ranked match candidates"/>
+                    </Grid>
+                    <Grid Grid.Row="2" Margin="0,0,0,9">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="58"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Width="52" Height="72" Background="{DynamicResource AppBackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="3"><Image x:Name="PosterPreviewImage" Stretch="Uniform"/></Border>
+                        <StackPanel Grid.Column="1" Margin="0,0,8,0" VerticalAlignment="Center"><TextBlock Text="ThePosterDB" FontSize="11" FontWeight="SemiBold"/><TextBlock Text="Asset URL" FontSize="10" Foreground="{DynamicResource MutedTextBrush}"/></StackPanel>
+                        <TextBox x:Name="PosterUrlBox" Grid.Column="2" Padding="6" VerticalAlignment="Center" TextChanged="PosterUrl_Changed" ToolTip="Paste a direct link such as https://theposterdb.com/api/assets/12345"/>
+                        <Button Grid.Column="3" Content="Find" Click="FindPosterDb_Click" Margin="6,0,0,0" Padding="5,2" Width="48" Height="28" VerticalAlignment="Center" ToolTip="Find artwork on ThePosterDB"/>
+                        <Button Grid.Column="4" Content="Choose image" Click="ChoosePosterImage_Click" Margin="5,0,0,0" Padding="5,2" Width="86" Height="28" VerticalAlignment="Center"/>
+                        <Button Grid.Column="5" Content="Preview" Click="PreviewPoster_Click" Margin="5,0,0,0" Padding="5,2" Width="62" Height="28" VerticalAlignment="Center"/>
+                        <Button x:Name="ApplyPosterButton" Grid.Column="6" Content="Apply" Click="ApplyPoster_Click" Margin="5,0,0,0" Padding="5,2" Width="58" Height="28" VerticalAlignment="Center" Background="{DynamicResource AccentBrush}" Foreground="White" FontWeight="SemiBold" BorderThickness="0"/>
+                    </Grid>
+                    <Grid Grid.Row="3" Margin="58,0,0,9"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><ComboBox x:Name="PosterChoicesBox" ToolTip="Existing and newly uploaded Plex posters"><ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Title}"/></DataTemplate></ComboBox.ItemTemplate></ComboBox><Button Grid.Column="1" Content="Load posters" Click="LoadPosters_Click" Margin="6,0,0,0" Padding="8,4"/><Button Grid.Column="2" Content="Set selected" Click="SetPoster_Click" Margin="5,0,0,0" Padding="8,4"/></Grid>
+                    <Grid Grid.Row="4" Margin="0,0,0,9">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Movie edition" Margin="0,0,8,0" VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource MutedTextBrush}"/>
+                        <ComboBox x:Name="EditionBox" Grid.Column="1" IsEditable="True" Padding="4" ToolTip="Choose a common edition or type a custom Plex edition label">
+                            <ComboBoxItem Content="IMAX"/><ComboBoxItem Content="Director's Cut"/><ComboBoxItem Content="Extended"/><ComboBoxItem Content="Theatrical"/><ComboBoxItem Content="Final Cut"/><ComboBoxItem Content="Unrated"/>
+                        </ComboBox>
+                        <Button Grid.Column="2" Content="Set in Plex" Click="SetEdition_Click" Margin="8,0,0,0" Padding="9,5" ToolTip="Set the movie edition title in Plex"/>
+                    </Grid>
+                    <Grid Grid.Row="5" Margin="0,0,0,9">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Match to item" Margin="0,0,8,0" VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource MutedTextBrush}"/>
+                        <ComboBox x:Name="RelatedMatchBox" Grid.Column="1" Padding="4" SelectionChanged="RelatedMatch_SelectionChanged" ToolTip="Use another loaded Plex item's title and match IDs for this .plexmatch file">
+                            <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding DisplayName}"/></DataTemplate></ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </Grid>
+                    <Grid Grid.Row="6" Margin="0,0,0,9">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="130"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="NFO URL" Margin="0,0,8,0" VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource MutedTextBrush}"/>
+                        <ComboBox x:Name="NfoLinksBox" Grid.Column="1" DisplayMemberPath="Source" SelectionChanged="NfoLink_SelectionChanged" Padding="4"/>
+                        <TextBox x:Name="NfoSourceUrlBox" Grid.Column="2" Margin="6,0,0,0" Padding="6" VerticalAlignment="Center" IsReadOnly="True"/>
+                        <Button Grid.Column="3" Content="Open link" Click="OpenNfoSource_Click" Margin="8,0,0,0" Padding="9,6"/>
+                    </Grid>
+                    <Grid Grid.Row="7" Margin="0,0,0,9"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="NFO file" Margin="0,0,8,0" VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource MutedTextBrush}"/>
+                        <ComboBox x:Name="NfoFilesBox" Grid.Column="1" DisplayMemberPath="Name" SelectionChanged="NfoFile_SelectionChanged" Padding="4"/>
+                        <TextBlock x:Name="NfoFileStatus" Grid.Column="2" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource MutedTextBrush}" FontSize="10"/>
+                    </Grid>
+                    <DataGrid x:Name="ItemsGrid" Grid.Row="8" AutoGenerateColumns="False" IsReadOnly="False" CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeaderWidth="0" SelectionMode="Extended" SelectionChanged="ItemsGrid_SelectionChanged">
+                        <DataGrid.Columns>
+                            <DataGridCheckBoxColumn Header="Write" Binding="{Binding Selected}" Width="48" IsReadOnly="False"/>
+                            <DataGridTextColumn Header="Title" Binding="{Binding Title}" Width="2*" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="Year" Binding="{Binding Year}" Width="60" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="90" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="Plex match" Binding="{Binding PlexMatchStatus}" Width="150" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="NFO" Binding="{Binding NfoFound}" Width="52" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="NFO links" Binding="{Binding StoreSource}" Width="120" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="Target folder" Binding="{Binding TargetPath}" Width="3*" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="100" IsReadOnly="True"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <Grid Grid.Row="9" Margin="0,10,0,0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                        <DockPanel LastChildFill="False"><TextBlock x:Name="PreviewHeading" Text=".plexmatch preview" FontWeight="SemiBold" VerticalAlignment="Center"/><Button x:Name="GenerateButton" Content="Generate selected files" Click="Generate_Click" DockPanel.Dock="Right" Padding="12,7" HorizontalAlignment="Right" Background="{DynamicResource AccentBrush}" Foreground="White" BorderThickness="0" FontWeight="SemiBold"/></DockPanel>
+                        <TextBox x:Name="PreviewText" Grid.Row="1" Margin="0,8,0,0" FontFamily="Consolas" FontSize="12" IsReadOnly="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+                    </Grid>
+                </Grid>
+            </Border>
+            <Border x:Name="PosterDbPanel" Grid.Column="4" Panel.ZIndex="5" HorizontalAlignment="Stretch" Width="0" ClipToBounds="True"
+                    Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="9,0,0,9">
+                <Grid Margin="14">
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition x:Name="PosterDbAddressRow" Height="0"/><RowDefinition x:Name="PosterDbPageRow" Height="0"/><RowDefinition x:Name="PosterDbGalleryRow" Height="*"/></Grid.RowDefinitions>
+                    <DockPanel Margin="0,0,0,8">
+                        <TextBlock x:Name="PosterDbHeading" Text="ThePosterDB" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button x:Name="PosterDbPageToggleButton" Content="Show page" Padding="8,3" Margin="3,0" Click="PosterDbPageToggle_Click"/>
+                            <Button x:Name="PosterDbBackButton" Content="←" Width="32" Margin="3,0" Click="PosterDbBack_Click" ToolTip="Back" Visibility="Collapsed"/>
+                            <Button x:Name="PosterDbForwardButton" Content="→" Width="32" Margin="3,0" Click="PosterDbForward_Click" ToolTip="Forward" Visibility="Collapsed"/>
+                            <Button x:Name="PosterDbRefreshButton" Content="↻" Width="32" Margin="3,0" Click="PosterDbRefresh_Click" ToolTip="Reload page" Visibility="Collapsed"/>
+                            <Button Content="×" Width="32" Margin="3,0" Click="ClosePosterDbPanel_Click" ToolTip="Close ThePosterDB pane"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <DockPanel x:Name="PosterDbAddressPanel" Grid.Row="1" Margin="0,0,0,8" Visibility="Collapsed">
+                        <TextBox x:Name="PosterDbAddressBox" IsReadOnly="True" Padding="6" VerticalContentAlignment="Center"/>
+                    </DockPanel>
+                    <wv2:WebView2 x:Name="PosterDbBrowser" Grid.Row="2" Visibility="Collapsed" Loaded="PosterDbBrowser_Loaded"/>
+                    <Border Grid.Row="3" Margin="0,4,0,0" Background="{DynamicResource AppBackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="3">
+                        <DockPanel>
+                            <TextBlock x:Name="PosterDbResultCount" DockPanel.Dock="Top" Text="Posters will load when you select a movie or show." Foreground="{DynamicResource MutedTextBrush}" FontSize="10" Margin="2,0,0,2"/>
+                            <ListBox x:Name="PosterDbPostersBox" SelectionChanged="PosterDbPosters_SelectionChanged" Background="{DynamicResource AppBackgroundBrush}" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                <ListBox.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem"><Setter Property="Padding" Value="2"/><Setter Property="Margin" Value="0,1"/><Setter Property="Background" Value="{DynamicResource AppBackgroundBrush}"/><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><Border x:Name="PosterChoiceBorder" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="2"><ContentPresenter/></Border><ControlTemplate.Triggers><Trigger Property="IsSelected" Value="True"><Setter TargetName="PosterChoiceBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/><Setter TargetName="PosterChoiceBorder" Property="Background" Value="{DynamicResource SelectedRowBrush}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate><DataTemplate><StackPanel HorizontalAlignment="Stretch" Margin="0,0,0,2"><Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="3" ClipToBounds="True"><Image Source="{Binding ThumbnailUrl}" Height="520" MaxWidth="480" Stretch="Uniform" HorizontalAlignment="Center"/></Border><TextBlock Text="{Binding ContributorLabel}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource MutedTextBrush}" TextAlignment="Center" Margin="0,2,0,0"/><TextBlock Text="{Binding Title}" FontSize="9" Foreground="{DynamicResource MutedTextBrush}" TextAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel></DataTemplate></ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </Border>
+                    <Thumb Grid.RowSpan="4" HorizontalAlignment="Left" Width="7" Cursor="SizeWE" DragDelta="PosterDbResize_DragDelta" DragCompleted="PosterDbResize_DragCompleted" Background="{DynamicResource BorderBrush}" ToolTip="Drag to resize the ThePosterDB pane"/>
+                </Grid>
+            </Border>
+        </Grid>
+        <TextBlock x:Name="StatusText" Grid.Row="2" Margin="2,12,0,0" Foreground="{DynamicResource MutedTextBrush}" Text="Ready"/>
+    </Grid>
+</Window>

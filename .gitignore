@@ -1,0 +1,7 @@
+bin/
+obj/
+.vs/
+.sonarqube/
+TestResults/
+*.user
+*.suo
